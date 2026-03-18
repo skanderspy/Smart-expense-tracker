@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # Frontend service
+  frontend:
+    build:
+      context: .
+      args:
+        - VITE_API_URL=http://localhost:5000/api
+    ports:
+      - "3000:80"
+    environment:
+      - NODE_ENV=production
+    container_name: expense-tracker-frontend
+    depends_on:
+      - backend
+    restart: unless-stopped
+  
+  # Backend service
+  backend:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_NAME=expense_tracker
+    depends_on:
+      - db
+    container_name: expense-tracker-backend
+    restart: unless-stopped
+    command: >
+      sh -c "npm run migrate && npm start"
+  
+  # PostgreSQL database
+  db:
+    image: postgres:13-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=expense_tracker
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    container_name: expense-tracker-db
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
